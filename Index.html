@@ -1,0 +1,1006 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JVDER - Farm to City</title>
+
+<style>
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  overflow: hidden;
+  font-family: Arial, sans-serif;
+  background: #101820;
+  color: white;
+  touch-action: none;
+}
+
+canvas {
+  display: block;
+}
+
+#intro {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  background: linear-gradient(135deg,#101820,#263c35);
+  padding: 20px;
+}
+
+#intro h1 {
+  font-size: 58px;
+  letter-spacing: 7px;
+  color: #e8bd55;
+  margin-bottom: 12px;
+}
+
+#intro p {
+  color: #ddd;
+  margin: 8px;
+}
+
+#startBtn {
+  margin-top: 30px;
+  padding: 15px 45px;
+  border: none;
+  border-radius: 8px;
+  background: #d9a52e;
+  color: #171717;
+  font-weight: bold;
+  font-size: 17px;
+}
+
+#hud {
+  display: none;
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  background: rgba(0,0,0,.72);
+  padding: 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.8;
+  min-width: 170px;
+}
+
+#message {
+  position: fixed;
+  z-index: 6;
+  top: 15%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(0,0,0,.75);
+  padding: 12px 18px;
+  border-radius: 8px;
+  display: none;
+  text-align: center;
+  max-width: 85%;
+}
+
+#farmActions {
+  display: none;
+  position: fixed;
+  z-index: 7;
+  top: 12px;
+  right: 12px;
+  gap: 7px;
+  flex-direction: column;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  border-radius: 7px;
+  padding: 11px 14px;
+  background: #d5a43b;
+  color: #171717;
+  font-weight: bold;
+  touch-action: none;
+}
+
+#farmActions button {
+  min-width: 105px;
+}
+
+#mobileControls {
+  display: none;
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+#joystick {
+  position: absolute;
+  bottom: 30px;
+  left: 25px;
+  width: 125px;
+  height: 125px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.19);
+  border: 2px solid rgba(255,255,255,.45);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+#stick {
+  position: absolute;
+  width: 55px;
+  height: 55px;
+  left: 33px;
+  top: 33px;
+  border-radius: 50%;
+  background: rgba(255,255,255,.8);
+  border: 2px solid #555;
+}
+
+#actionButtons {
+  position: absolute;
+  right: 18px;
+  bottom: 25px;
+  display: grid;
+  grid-template-columns: 75px 75px;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+#actionButtons button {
+  height: 48px;
+  padding: 5px;
+  background: rgba(220,173,62,.92);
+  font-size: 12px;
+}
+
+#runBtn {
+  grid-column: 1 / 3;
+}
+
+#help {
+  position: fixed;
+  bottom: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 4;
+  color: white;
+  font-size: 11px;
+  background: rgba(0,0,0,.5);
+  padding: 5px 8px;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+  #mobileControls.active {
+    display: block;
+  }
+
+  #help {
+    display: none;
+  }
+
+  #farmActions {
+    top: auto;
+    right: 10px;
+    bottom: 180px;
+  }
+
+  #farmActions button {
+    padding: 9px;
+    min-width: 95px;
+    font-size: 11px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="intro">
+  <h1>JVDER</h1>
+  <p>BUILD YOUR WORLD</p>
+  <p>FROM FARM TO CITY</p>
+  <button id="startBtn">START GAME</button>
+  <p style="margin-top:20px;font-size:12px">
+    An original farming and city-building adventure
+  </p>
+</div>
+
+<div id="hud">
+  <div>💰 Money: $<span id="money">200</span></div>
+  <div>⭐ XP: <span id="xp">0</span></div>
+  <div>🌱 Stage: <span id="stage">Farm</span></div>
+  <div>🌤 Weather: <span id="weather">Sunny</span></div>
+  <div>🕒 Time: <span id="clock">08:00</span></div>
+  <div>🌾 Crops: <span id="crops">0</span></div>
+</div>
+
+<div id="message"></div>
+
+<div id="farmActions">
+  <button id="plantBtn">PLANT $20</button>
+  <button id="waterBtn">WATER</button>
+  <button id="harvestBtn">HARVEST</button>
+  <button id="developBtn">DEVELOP LAND</button>
+  <button id="saveBtn">SAVE GAME</button>
+  <button id="loadBtn">LOAD GAME</button>
+</div>
+
+<div id="mobileControls">
+  <div id="joystick">
+    <div id="stick"></div>
+  </div>
+
+  <div id="actionButtons">
+    <button id="runBtn">RUN</button>
+    <button id="jumpBtn">JUMP</button>
+    <button id="interactBtn">USE</button>
+    <button id="cameraBtn">CAMERA</button>
+  </div>
+</div>
+
+<div id="help">
+  WASD / ARROWS: MOVE | SHIFT: RUN | SPACE: JUMP | E: USE
+</div>
+
+<script type="module">
+import * as THREE from
+"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js";
+
+/* ---------------- SCENE ---------------- */
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x87ceeb);
+scene.fog = new THREE.Fog(0x87ceeb, 60, 180);
+
+const camera = new THREE.PerspectiveCamera(
+  65,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  500
+);
+
+camera.position.set(0, 9, 15);
+
+const renderer = new THREE.WebGLRenderer({
+  antialias: true
+});
+
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+/* ---------------- LIGHTING ---------------- */
+
+const sunlight = new THREE.DirectionalLight(0xffffff, 2);
+sunlight.position.set(-20, 35, 20);
+sunlight.castShadow = true;
+scene.add(sunlight);
+
+scene.add(new THREE.HemisphereLight(
+  0xb9e5ff,
+  0x53633b,
+  1.2
+));
+
+/* ---------------- MATERIALS ---------------- */
+
+const green = new THREE.MeshStandardMaterial({
+  color: 0x4c9a42
+});
+
+const brown = new THREE.MeshStandardMaterial({
+  color: 0x79502d
+});
+
+const darkGreen = new THREE.MeshStandardMaterial({
+  color: 0x205c2a
+});
+
+const yellow = new THREE.MeshStandardMaterial({
+  color: 0xe2b542
+});
+
+/* ---------------- GROUND ---------------- */
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200,200),
+  green
+);
+
+ground.rotation.x = -Math.PI / 2;
+ground.receiveShadow = true;
+scene.add(ground);
+
+/* ---------------- FARMHOUSE ---------------- */
+
+function createHouse(x,z,color=0xb9a17a) {
+  const house = new THREE.Group();
+
+  const walls = new THREE.Mesh(
+    new THREE.BoxGeometry(8,5,7),
+    new THREE.MeshStandardMaterial({color})
+  );
+
+  walls.position.y = 2.5;
+  walls.castShadow = true;
+  house.add(walls);
+
+  const roof = new THREE.Mesh(
+    new THREE.ConeGeometry(6,3,4),
+    new THREE.MeshStandardMaterial({color:0x773a29})
+  );
+
+  roof.position.y = 6.2;
+  roof.rotation.y = Math.PI/4;
+  house.add(roof);
+
+  const door = new THREE.Mesh(
+    new THREE.BoxGeometry(1.3,2.5,.15),
+    new THREE.MeshStandardMaterial({color:0x3c2115})
+  );
+
+  door.position.set(0,1.25,3.58);
+  house.add(door);
+
+  house.position.set(x,0,z);
+  scene.add(house);
+  return house;
+}
+
+createHouse(0,-15);
+
+/* ---------------- TREES ---------------- */
+
+function createTree(x,z) {
+  const tree = new THREE.Group();
+
+  const trunk = new THREE.Mesh(
+    new THREE.CylinderGeometry(.45,.6,3,8),
+    brown
+  );
+
+  trunk.position.y = 1.5;
+  trunk.castShadow = true;
+  tree.add(trunk);
+
+  const leaves = new THREE.Mesh(
+    new THREE.SphereGeometry(2.3,12,12),
+    darkGreen
+  );
+
+  leaves.position.y = 4;
+  leaves.castShadow = true;
+  tree.add(leaves);
+
+  tree.position.set(x,0,z);
+  scene.add(tree);
+}
+
+for(let i=0;i<25;i++) {
+  const x = (Math.random()-.5)*100;
+  const z = (Math.random()-.5)*100;
+
+  if(Math.abs(x)>12 || Math.abs(z)>15) {
+    createTree(x,z);
+  }
+}
+
+/* ---------------- PLAYER ---------------- */
+
+const player = new THREE.Group();
+
+const body = new THREE.Mesh(
+  new THREE.CapsuleGeometry(.55,1.2,4,8),
+  new THREE.MeshStandardMaterial({color:0x244fbb})
+);
+
+body.position.y = 1.1;
+body.castShadow = true;
+player.add(body);
+
+const head = new THREE.Mesh(
+  new THREE.SphereGeometry(.48,16,16),
+  new THREE.MeshStandardMaterial({color:0xd7a078})
+);
+
+head.position.y = 2.2;
+player.add(head);
+
+player.position.set(0,0,3);
+scene.add(player);
+
+/* ---------------- FARM PLOTS ---------------- */
+
+const plots = [];
+
+for(let i=0;i<4;i++) {
+  const plot = new THREE.Mesh(
+    new THREE.BoxGeometry(5,.25,5),
+    new THREE.MeshStandardMaterial({color:0x674329})
+  );
+
+  plot.position.set(-12 + i*8,.12,5);
+  plot.receiveShadow = true;
+  scene.add(plot);
+
+  plots.push({
+    mesh:plot,
+    planted:false,
+    watered:false,
+    growth:0,
+    crop:null
+  });
+}
+
+/* ---------------- GAME STATE ---------------- */
+
+let money = 200;
+let xp = 0;
+let stage = 0;
+let gameStarted = false;
+let running = false;
+let jumping = false;
+let jumpTime = 0;
+let overhead = false;
+let gameTime = 8;
+let weather = "Sunny";
+let weatherTimer = 0;
+
+const stages = [
+  "Farm",
+  "Village",
+  "Town",
+  "City"
+];
+
+const developmentCosts = [
+  300,
+  1000,
+  3000
+];
+
+/* ---------------- BUILDINGS ---------------- */
+
+const buildings = [];
+
+function createBuilding(x,z,color=0x888888,height=9) {
+  const building = new THREE.Mesh(
+    new THREE.BoxGeometry(7,height,7),
+    new THREE.MeshStandardMaterial({color})
+  );
+
+  building.position.set(x,height/2,z);
+  building.castShadow = true;
+  building.receiveShadow = true;
+  scene.add(building);
+
+  buildings.push(building);
+}
+
+/* ---------------- UI ---------------- */
+
+const moneyText = document.getElementById("money");
+const xpText = document.getElementById("xp");
+const stageText = document.getElementById("stage");
+const weatherText = document.getElementById("weather");
+const clockText = document.getElementById("clock");
+const cropsText = document.getElementById("crops");
+
+function updateUI() {
+  moneyText.textContent = money;
+  xpText.textContent = xp;
+  stageText.textContent = stages[stage];
+
+  cropsText.textContent =
+    plots.filter(p => p.planted).length;
+}
+
+let messageTimer;
+
+function showMessage(text) {
+  const box = document.getElementById("message");
+  box.textContent = text;
+  box.style.display = "block";
+
+  clearTimeout(messageTimer);
+  messageTimer = setTimeout(() => {
+    box.style.display = "none";
+  },2500);
+}
+
+/* ---------------- FARMING ---------------- */
+
+function plantCrop() {
+  const plot = plots.find(p => !p.planted);
+
+  if(!plot) {
+    showMessage("All farm plots are occupied!");
+    return;
+  }
+
+  if(money < 20) {
+    showMessage("You need $20 to plant.");
+    return;
+  }
+
+  money -= 20;
+  plot.planted = true;
+  plot.watered = false;
+  plot.growth = 0;
+
+  plot.crop = new THREE.Mesh(
+    new THREE.SphereGeometry(.5,10,10),
+    new THREE.MeshStandardMaterial({color:0x8bc34a})
+  );
+
+  plot.crop.position.set(
+    plot.mesh.position.x,
+    .7,
+    plot.mesh.position.z
+  );
+
+  scene.add(plot.crop);
+
+  updateUI();
+  showMessage("Crop planted!");
+}
+
+function waterCrop() {
+  const plot = plots.find(p => p.planted && !p.watered);
+
+  if(!plot) {
+    showMessage("No crop needs watering.");
+    return;
+  }
+
+  plot.watered = true;
+  showMessage("Crop watered! It will grow.");
+}
+
+function harvestCrop() {
+  const plot = plots.find(
+    p => p.planted && p.watered && p.growth >= 100
+  );
+
+  if(!plot) {
+    showMessage("Your crops are not ready yet.");
+    return;
+  }
+
+  money += 100;
+  xp += 25;
+
+  scene.remove(plot.crop);
+
+  plot.crop = null;
+  plot.planted = false;
+  plot.watered = false;
+  plot.growth = 0;
+
+  updateUI();
+  showMessage("Harvest successful! +$100");
+}
+
+/* ---------------- DEVELOPMENT ---------------- */
+
+function developLand() {
+  if(stage >= 3) {
+    showMessage("You have reached the city stage!");
+    return;
+  }
+
+  const cost = developmentCosts[stage];
+
+  if(money < cost) {
+    showMessage("You need $" + cost + " to develop this land.");
+    return;
+  }
+
+  money -= cost;
+  stage++;
+  xp += 100;
+
+  if(stage === 1) {
+    createBuilding(15,-5,0x9a8c6b,8);
+    createBuilding(25,-5,0x9a8c6b,8);
+    showMessage("Congratulations! Your farm is now a village.");
+  }
+
+  if(stage === 2) {
+    for(let i=0;i<5;i++) {
+      createBuilding(
+        15 + (i%3)*10,
+        -20 + Math.floor(i/3)*12,
+        0x858b99,
+        12
+      );
+    }
+
+    showMessage("Your village has developed into a town!");
+  }
+
+  if(stage === 3) {
+    for(let i=0;i<12;i++) {
+      createBuilding(
+        -30 + (i%4)*13,
+        -35 + Math.floor(i/4)*13,
+        0x617a9a,
+        15 + Math.random()*15
+      );
+    }
+
+    showMessage("Welcome to JVDER CITY!");
+  }
+
+  updateUI();
+}
+
+/* ---------------- INTERACTION ---------------- */
+
+function interact() {
+  const distance = player.position.distanceTo(
+    new THREE.Vector3(0,0,-15)
+  );
+
+  if(distance < 9) {
+    showMessage("Welcome to your farmhouse!");
+    return;
+  }
+
+  const nearbyPlot = plots.some(p =>
+    player.position.distanceTo(p.mesh.position) < 9
+  );
+
+  if(nearbyPlot) {
+    showMessage("Use the farming buttons to manage your crops.");
+    return;
+  }
+
+  showMessage("Explore your land and build your future!");
+}
+
+/* ---------------- SAVE AND LOAD ---------------- */
+
+function saveGame() {
+  const data = {
+    money,
+    xp,
+    stage,
+    gameTime,
+    plots: plots.map(p => ({
+      planted:p.planted,
+      watered:p.watered,
+      growth:p.growth
+    }))
+  };
+
+  localStorage.setItem("JVDER_SAVE",JSON.stringify(data));
+  showMessage("Game saved successfully!");
+}
+
+function loadGame() {
+  const saved = localStorage.getItem("JVDER_SAVE");
+
+  if(!saved) {
+    showMessage("No saved game found.");
+    return;
+  }
+
+  const data = JSON.parse(saved);
+
+  money = data.money;
+  xp = data.xp;
+  stage = data.stage;
+  gameTime = data.gameTime;
+
+  plots.forEach((plot,i) => {
+    const old = data.plots[i];
+
+    if(plot.crop) scene.remove(plot.crop);
+
+    plot.planted = old.planted;
+    plot.watered = old.watered;
+    plot.growth = old.growth;
+    plot.crop = null;
+
+    if(plot.planted) {
+      plot.crop = new THREE.Mesh(
+        new THREE.SphereGeometry(
+          .5 + plot.growth/150,
+          10,10
+        ),
+        new THREE.MeshStandardMaterial({
+          color:plot.watered ? 0x2e9b35 : 0x8bc34a
+        })
+      );
+
+      plot.crop.position.set(
+        plot.mesh.position.x,
+        .7,
+        plot.mesh.position.z
+      );
+
+      scene.add(plot.crop);
+    }
+  });
+
+  updateUI();
+  showMessage("Saved game loaded!");
+}
+
+/* ---------------- CONTROLS ---------------- */
+
+const keys = {};
+
+window.addEventListener("keydown",e => {
+  keys[e.key.toLowerCase()] = true;
+
+  if(e.key === " ") {
+    e.preventDefault();
+    jump();
+  }
+
+  if(e.key.toLowerCase() === "e") interact();
+});
+
+window.addEventListener("keyup",e => {
+  keys[e.key.toLowerCase()] = false;
+});
+
+function jump() {
+  if(!jumping) {
+    jumping = true;
+    jumpTime = 0;
+  }
+}
+
+/* ---------------- MOBILE JOYSTICK ---------------- */
+
+const joystick = document.getElementById("joystick");
+const stick = document.getElementById("stick");
+
+let joystickX = 0;
+let joystickY = 0;
+let joystickActive = false;
+
+function resetJoystick() {
+  joystickX = 0;
+  joystickY = 0;
+  joystickActive = false;
+  stick.style.left = "33px";
+  stick.style.top = "33px";
+}
+
+function moveJoystick(event) {
+  const rect = joystick.getBoundingClientRect();
+
+  const centerX = rect.width/2;
+  const centerY = rect.height/2;
+
+  let x = event.clientX - rect.left - centerX;
+  let y = event.clientY - rect.top - centerY;
+
+  const maxDistance = 40;
+  const distance = Math.hypot(x,y);
+
+  if(distance > maxDistance) {
+    x = x/distance*maxDistance;
+    y = y/distance*maxDistance;
+  }
+
+  joystickX = x/maxDistance;
+  joystickY = y/maxDistance;
+
+  stick.style.left = (centerX+x-27.5)+"px";
+  stick.style.top = (centerY+y-27.5)+"px";
+}
+
+joystick.addEventListener("pointerdown",event => {
+  joystickActive = true;
+  joystick.setPointerCapture(event.pointerId);
+  moveJoystick(event);
+});
+
+joystick.addEventListener("pointermove",event => {
+  if(joystickActive) moveJoystick(event);
+});
+
+joystick.addEventListener("pointerup",resetJoystick);
+joystick.addEventListener("pointercancel",resetJoystick);
+joystick.addEventListener("lostpointercapture",resetJoystick);
+
+const runBtn = document.getElementById("runBtn");
+
+runBtn.addEventListener("pointerdown",event => {
+  running = true;
+  runBtn.setPointerCapture(event.pointerId);
+});
+
+runBtn.addEventListener("pointerup",() => running = false);
+runBtn.addEventListener("pointercancel",() => running = false);
+runBtn.addEventListener("lostpointercapture",() => running = false);
+
+document.getElementById("jumpBtn").addEventListener("click",jump);
+
+document.getElementById("interactBtn")
+.addEventListener("click",interact);
+
+document.getElementById("cameraBtn")
+.addEventListener("click",() => {
+  overhead = !overhead;
+  showMessage(overhead ? "Overhead camera" : "Follow camera");
+});
+
+/* ---------------- BUTTON EVENTS ---------------- */
+
+document.getElementById("plantBtn")
+.addEventListener("click",plantCrop);
+
+document.getElementById("waterBtn")
+.addEventListener("click",waterCrop);
+
+document.getElementById("harvestBtn")
+.addEventListener("click",harvestCrop);
+
+document.getElementById("developBtn")
+.addEventListener("click",developLand);
+
+document.getElementById("saveBtn")
+.addEventListener("click",saveGame);
+
+document.getElementById("loadBtn")
+.addEventListener("click",loadGame);
+
+/* ---------------- START GAME ---------------- */
+
+document.getElementById("startBtn")
+.addEventListener("click",() => {
+  gameStarted = true;
+  document.getElementById("intro").style.display = "none";
+  document.getElementById("hud").style.display = "block";
+  document.getElementById("farmActions").style.display = "flex";
+  document.getElementById("mobileControls").classList.add("active");
+
+  updateUI();
+});
+
+/* ---------------- MOVEMENT ---------------- */
+
+const clock = new THREE.Clock();
+
+function movePlayer(delta) {
+  let dx = joystickX;
+  let dz = joystickY;
+
+  if(keys.w || keys.arrowup) dz = -1;
+  if(keys.s || keys.arrowdown) dz = 1;
+  if(keys.a || keys.arrowleft) dx = -1;
+  if(keys.d || keys.arrowright) dx = 1;
+
+  if(keys.shift) running = true;
+  else if(!runBtn.matches(":active")) running = false;
+
+  const length = Math.hypot(dx,dz);
+  const speed = running ? 12 : 7;
+
+  if(length > .1) {
+    dx /= length;
+    dz /= length;
+
+    player.position.x += dx*speed*delta;
+    player.position.z += dz*speed*delta;
+
+    player.rotation.y = Math.atan2(dx,dz);
+  }
+
+  player.position.x = THREE.MathUtils.clamp(
+    player.position.x,-85,85
+  );
+
+  player.position.z = THREE.MathUtils.clamp(
+    player.position.z,-85,85
+  );
+
+  if(jumping) {
+    jumpTime += delta;
+    player.position.y = Math.sin(
+      Math.min(jumpTime/.7,1)*Math.PI
+    )*2;
+
+    if(jumpTime >= .7) {
+      jumping = false;
+      player.position.y = 0;
+    }
+  }
+}
+
+/* ---------------- CAMERA ---------------- */
+
+function updateCamera(delta) {
+  let target;
+
+  if(overhead) {
+    target = new THREE.Vector3(
+      player.position.x,
+      player.position.y+22,
+      player.position.z+8
+    );
+  } else {
+    const behind = new THREE.Vector3(0,8,13);
+    behind.applyAxisAngle(
+      new THREE.Vector3(0,1,0),
+      player.rotation.y
+    );
+
+    target = new THREE.Vector3(
+      player.position.x+behind.x,
+      player.position.y+behind.y,
+      player.position.z+behind.z
+    );
+  }
+
+  camera.position.lerp(target,Math.min(delta*5,1));
+
+  camera.lookAt(
+    player.position.x,
+    player.position.y+1,
+    player.position.z
+  );
+}
+
+/* ---------------- WEATHER AND TIME ---------------- */
+
+function updateWorld(delta) {
+  gameTime += delta*.25;
+
+  if(gameTime >= 24) gameTime = 0;
+
+  const hour = Math.floor(gameTime);
+  const minute = Math.floor((gameTime-hour)*60);
+
+  clockText.textContent =
+    String(hour).padStart(2,"0")+":"+
+    String(minute).padStart(2,"0");
+
+  const daylight = Math.max(
+    .15,
+    Math.sin((gameTime-6)/12*Math.PI)
+  );
+
+  sunlight.intensity = daylight*2;
+  scene.background.setHSL(
+    .55,
+    .45,
+    .15+daylight*.35
+  );
+
+  weatherTimer += delta;
+
+  if(weatherTimer > 35) {
+    weatherTimer = 0;
+
+    weather = Math.random() > .5 ? "Sunny" : "Cloudy";
+    weatherText.textContent = weather;
+  }
+
+  plots.forEach(plot => {
+    if(plot.planted && plot.watered && plot.growth < 100) {
+      plot.growth += delta*4;
+
+      const scale = 1 + plot.growth/100;
+
+      plot.crop.scale.setScalar(sc
